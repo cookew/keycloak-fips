@@ -28,13 +28,14 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
     public RunScriptStepProvider(KeycloakSession session, ComponentModel model) {
         this.session = session;
         this.model = model;
+        LOG.infof("[workflow-run-script] Initialized workflow-run-script step provider.");
     }
 
     @Override
     public void run(WorkflowExecutionContext context) {
         String scriptPath = model.get(CONFIG_SCRIPT);
         if (scriptPath == null || scriptPath.isBlank()) {
-            throw new WorkflowExecutionException("Missing required 'script' configuration property.");
+            throw new WorkflowExecutionException("[workflow-run-script] Missing required 'script' configuration property.");
         }
 
         long timeout = Long.parseLong(model.get(CONFIG_TIMEOUT, "10"));
@@ -43,7 +44,7 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
         UserModel user = session.users().getUserById(realm, userId);
 
         if (user == null) {
-            LOG.warnf("User %s not found in realm %s; skipping script.", userId, realm.getName());
+            LOG.warnf("[workflow-run-script] User %s not found in realm %s; skipping script.", userId, realm.getName());
             return;
         }
 
@@ -72,22 +73,22 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
             boolean finished = process.waitFor(timeout, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
-                throw new WorkflowExecutionException("Script timed out after " + timeout + "s: " + scriptPath);
+                throw new WorkflowExecutionException("[workflow-run-script] Script timed out after " + timeout + "s: " + scriptPath);
             }
 
             int exitCode = process.exitValue();
             if (exitCode != 0) {
                 throw new WorkflowExecutionException(
-                    "Script exited with code " + exitCode + ": " + output
+                    "[workflow-run-script] Script exited with code " + exitCode + ": " + output
                 );
             }
 
-            LOG.infof("Executed script %s for user %s. Output: %s", scriptPath, user.getUsername(), output);
+            LOG.infof("[workflow-run-script] Executed script %s for user %s. Output: %s", scriptPath, user.getUsername(), output);
         } catch (WorkflowExecutionException e) {
             throw e;
         } catch (Exception e) {
-            LOG.errorf(e, "Failed to execute script: %s", scriptPath);
-            throw new WorkflowExecutionException("Failed to execute script: " + scriptPath + " (" + e.getMessage() + ")");
+            LOG.errorf(e, "[workflow-run-script] Failed to execute script: %s", scriptPath);
+            throw new WorkflowExecutionException("[workflow-run-script] Failed to execute script: " + scriptPath + " (" + e.getMessage() + ")");
         }
     }
 
