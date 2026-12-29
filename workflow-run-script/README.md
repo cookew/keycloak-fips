@@ -5,6 +5,7 @@ Adds the ability to run a script/command with the "run-script" uses action.
 Available options:
 
 * ```script```: full path to an executable script
+* ```args```: arguments to pass in to the script
 * ```timeoutSeconds```: how much time for a timeout
 
 ## Example Workflow
@@ -19,6 +20,15 @@ steps:
       args: '--role default-user --greeting "Welcome aboard"'
       timeoutSeconds: "3"
 ```
+
+## Environment Variables
+
+These environment variables are set for each invocation of the script:
+
+* KC_REALM
+* KC_USER_ID
+* KC_USERNAME
+* KC_EMAIL
 
 ## Important Runtime Caveats
 
