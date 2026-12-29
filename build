@@ -105,3 +105,8 @@ done < <(
 sed -i "/COPY --chown/a COPY --chown=keycloak:root *.jar \/opt\/keycloak\/client\/lib\/" "source/Dockerfile"
 sed -i "s@^USER keycloak@RUN sed -i \"/fips\\\.provider\\\.7=.*g/a fips.provider.8=SunJGSS/\" /etc/java/java-*-openjdk/java-*-openjdk-*.x86_64/conf/security/java.security\nUSER keycloak@" "source/Dockerfile"
 sed -i "s@--features=fips --fips-mode=strict@--cache-metrics-histograms-enabled true --db postgres --event-metrics-user-enabled true --features=docker,fips,ipa-tuura-federation,spiffe --fips-mode=strict --health-enabled true --https-client-auth request --http-metrics-histograms-enabled true --metrics-enabled true --tracing-enabled false --verbose@" "source/Dockerfile"
+if [ -d keycloak-providers ]
+then
+  echo "Moving keycloak-providers to source directory"
+  mv -v keycloak-providers/* source/
+fi

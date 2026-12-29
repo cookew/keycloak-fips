@@ -1,0 +1,9 @@
+#!/bin/bash
+
+set -euo pipefail
+
+mkdir -p ../keycloak-providers
+docker build --tag workflow-run-script .
+docker create --name workflow-run-script-container workflow-run-script
+docker cp workflow-run-script-container:/build/target/keycloak-workflow-run-script-1.0.0.jar ../keycloak-providers/
+docker rm workflow-run-script-container

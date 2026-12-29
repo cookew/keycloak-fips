@@ -36,6 +36,12 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Build workflow-run-script
+      run: |
+        cd workflow-run-script
+        ./build
+        cd ..
+
     - name: Prepare the sources
       run: ./build
 
