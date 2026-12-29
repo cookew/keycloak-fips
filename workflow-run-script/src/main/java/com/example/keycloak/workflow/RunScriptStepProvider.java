@@ -86,7 +86,8 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
         } catch (WorkflowExecutionException e) {
             throw e;
         } catch (Exception e) {
-            throw new WorkflowExecutionException("Failed to execute script: " + scriptPath, e);
+            LOG.errorf(e, "Failed to execute script: %s", scriptPath);
+            throw new WorkflowExecutionException("Failed to execute script: " + scriptPath + " (" + e.getMessage() + ")");
         }
     }
 
