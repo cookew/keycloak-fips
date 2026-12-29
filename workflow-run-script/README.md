@@ -16,6 +16,7 @@ steps:
   - uses: run-script
     with:
       script: /opt/keycloak/scripts/onboard.sh
+      args: '--role default-user --greeting "Welcome aboard"'
       timeoutSeconds: "3"
 ```
 

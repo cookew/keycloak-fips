@@ -12,15 +12,23 @@ import org.keycloak.models.workflow.WorkflowStepProvider;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class RunScriptStepProvider implements WorkflowStepProvider {
 
     private static final Logger LOG = Logger.getLogger(RunScriptStepProvider.class);
     public static final String CONFIG_SCRIPT = "script";
+    public static final String CONFIG_ARGS = "args";
     public static final String CONFIG_TIMEOUT = "timeoutSeconds";
+
+    // Splits on whitespace unless enclosed in single or double quotes
+    private static final Pattern ARG_PATTERN = Pattern.compile("[^\\s\"']+|\"([^\"]*)\"|'([^']*)'");
 
     private final KeycloakSession session;
     private final ComponentModel model;
@@ -28,7 +36,6 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
     public RunScriptStepProvider(KeycloakSession session, ComponentModel model) {
         this.session = session;
         this.model = model;
-        LOG.infof("[workflow-run-script] Initialized workflow-run-script step provider.");
     }
 
     @Override
@@ -38,6 +45,7 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
             throw new WorkflowExecutionException("[workflow-run-script] Missing required 'script' configuration property.");
         }
 
+        String rawArgs = model.get(CONFIG_ARGS);
         long timeout = Long.parseLong(model.get(CONFIG_TIMEOUT, "10"));
         RealmModel realm = session.getContext().getRealm();
         String userId = context.getResourceId();
@@ -49,12 +57,15 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
         }
 
         try {
-            ProcessBuilder pb = new ProcessBuilder(
-                scriptPath,
-                user.getId(),
-                user.getUsername() != null ? user.getUsername() : "",
-                user.getEmail() != null ? user.getEmail() : ""
-            );
+            List<String> command = new ArrayList<>();
+            command.add(scriptPath);
+
+            // Append custom arguments from workflow configuration first
+            if (rawArgs != null && !rawArgs.isBlank()) {
+                command.addAll(parseArgs(rawArgs));
+            }
+
+            ProcessBuilder pb = new ProcessBuilder(command);
             pb.redirectErrorStream(true);
 
             Map<String, String> env = pb.environment();
@@ -87,13 +98,27 @@ public class RunScriptStepProvider implements WorkflowStepProvider {
         } catch (WorkflowExecutionException e) {
             throw e;
         } catch (Exception e) {
-            LOG.errorf(e, "[workflow-run-script] Failed to execute script: %s", scriptPath);
+            LOG.errorf(e, "Failed to execute script: %s", scriptPath);
             throw new WorkflowExecutionException("[workflow-run-script] Failed to execute script: " + scriptPath + " (" + e.getMessage() + ")");
         }
     }
 
+    private List<String> parseArgs(String rawArgs) {
+        List<String> args = new ArrayList<>();
+        Matcher matcher = ARG_PATTERN.matcher(rawArgs);
+        while (matcher.find()) {
+            if (matcher.group(1) != null) {
+                args.add(matcher.group(1));
+            } else if (matcher.group(2) != null) {
+                args.add(matcher.group(2));
+            } else {
+                args.add(matcher.group());
+            }
+        }
+        return args;
+    }
+
     @Override
     public void close() {
-        // No resources to clean up
     }
 }
